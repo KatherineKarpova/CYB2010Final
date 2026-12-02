@@ -21,7 +21,7 @@ bytesWritten DWORD ?
 
 ; messages to display to the user
 
-nextActionMsg byte "Would you like to encrypt a new string [E], decrypt an existing string [D], brute force a string [B], or Quit [Q]? ",0
+nextActionMsg byte "Would you like to encrypt a new string [1], decrypt an existing string [2], brute force a string [3], or Quit [0]? ",0
 quitMsg byte "Exiting Program.",0
 
 key dword ?
