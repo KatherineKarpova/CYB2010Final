@@ -4,37 +4,49 @@
 .model flat,stdcall
 .stack 4096
 ExitProcess proto,dwExitCode:dword
+INCLUDE Irvine32.inc
+
 
 .data
 
 BUFFER_MAX = 1024						; max characters the user can type							; size of the buffer used to read the whole file back
+filename byte(BUFFER_MAX + 1) DUP(?)
 
 filehandle DWORD 0						; memory address for file
+consoleHandle HANDLE 0					; handle to standard output device (DWORD)
 buffer BYTE (BUFFER_MAX+2) DUP(?)		; +2 leaves room for 0Dh and 0Ah
 bufferSize DWORD ?						; size of the string in buffer including 0Dh and 0Ah
 bytesRead DWORD ?						; number of bytes read from the file
 bytesWritten DWORD ?	
-consoleHandle HANDLE 0					; handle to standard output device (DWORD)
 
 ; messages to display to the user
 
 nextActionMsg byte "Would you like to encrypt a new string [E], decrypt an existing string [D], brute force a string [B], or Quit [Q]? ",0
+quitMsg byte "Exiting Program.",0
 
-CaseTable BYTE 'E'
+key dword ?
+
+CaseTable BYTE '1'
 	DWORD Process_Encrypt
 	EntrySize = ($ - CaseTable)
-	BYTE 'D'
+	BYTE '2'
 	DWORD Process_Decrypt
-	BYTE 'B'
+	BYTE '3'
 	DWORD Process_Brute
-	BYTE 'Q'
+	BYTE '0'
 	DWORD Process_Quit
 
 NumberOfEntries = ($ - Casetable) / EntrySize
 
+INCLUDE Kat.inc
+INCLUDE Arianna.inc
 .code
 main proc
-	
+	; store both handles for writing to and reading from the console here so all proc can use them
+	invoke GetStdHandle, STD_OUTPUT_HANDLE
+	mov consoleHandle, eax
+	invoke GetStdHandle, STD_INPUT_HANDLE
+	mov stdInHandle, eax
 Menu:
 	call crlf
 	call inputNextAction 
@@ -45,7 +57,7 @@ main endp
 
 ;-----------------------------------------------------------------
 inputNextAction proc
-; asks user to type E, D, B, or Q to select the next process
+; asks user to type 1, 2, 3, or 0 to select the next process
 ; reads the character from the keyboard in al
 ; searches CaseTable for a matching option
 ; calls the procedure associated with that option
@@ -66,4 +78,16 @@ L2: add ebx,EntrySize
 L3:
 	ret
 inputNextAction endp
+;-----------------------------------------------------------------
+Process_Quit proc
+; receives nothing
+; prints "Exiting Program"
+; exits the program with exit code 0
+;-----------------------------------------------------------------
+	mov edx, offset quitMsg
+	call WriteString
+	invoke ExitProcess, 0
+	ret	
+Process_Quit endp
+
 end main
