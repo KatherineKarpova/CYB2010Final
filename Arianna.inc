@@ -40,7 +40,6 @@ Process_Encrypt proc
     ; ask and then get the users filename
     mov edx, offset users_filename
     call WriteString
-
     mov edx, offset filename
     mov ecx, BUFFER_MAX
     call ReadString
@@ -70,7 +69,6 @@ Process_Encrypt proc
     ; close file for user
     mov eax, filehandle
     call CloseFile
-
     ret
 
 Process_Encrypt endp
@@ -170,10 +168,8 @@ xorText endp
 ;----------------------------------------------------------------
 Process_Quit proc
 ; exits the program
-
     mov edx, offset quit_msg
     call WriteString
-
     invoke ExitProcess, 0
 Process_Quit endp
 ;-------------------- Quit Program -----------------------------
