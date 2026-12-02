@@ -2,7 +2,7 @@
 
 ;-------------------- Encryption -------------------------------
 ;----------------------------------------------------------------
-; Encryption message to user
+; Encrypting the message to the user once they enter the number '1'
 users_encryption BYTE "Enter a message to encrypt: ",0
 user_key BYTE "Enter a key: ",0
 users_filename BYTE "Enter a filename: ",0
@@ -10,7 +10,7 @@ users_filename BYTE "Enter a filename: ",0
 
 ;-------------------- Decryption -------------------------------
 ;----------------------------------------------------------------
-; Decryption message to user
+; Decrypting the message to the user once they enter the number '2'
 decrypt_filename BYTE "Enter the filename with your 'encrypted' message: ",0
 ;----------------------------------------------------------------
 
@@ -19,7 +19,7 @@ decrypt_filename BYTE "Enter the filename with your 'encrypted' message: ",0
 ;-------------------- Encryption -------------------------------
 ;----------------------------------------------------------------
 Process_Encrypt proc
-    ; ask and then get the users message
+    ; ask and then get the users message. 
     mov edx, offset users_encryption
     call WriteString
     mov edx, offset buffer
@@ -27,18 +27,16 @@ Process_Encrypt proc
     call ReadString
     mov bufferSize, eax
 
-    ; ask and then get the users key
+    ; ask and then get the users key. 
     mov edx, offset user_key
     call WriteString
     call ReadDec
     mov key, eax
 
-    ; prepare values for xorText
-    mov ebx, offset buffer
-    mov ecx, bufferSize
-    mov eax, key
-
-    ; encrypt the message
+    ; have the values for Kats xorText. 
+    mov ebx, offset buffer ; calls kat xorText
+    mov ecx, bufferSize ; calls kat xorText
+    mov eax, key ; calls kat xorText 
     call xorText
 
     ; ask and then get the users filename
@@ -48,7 +46,7 @@ Process_Encrypt proc
     mov ecx, BUFFER_MAX
     call ReadString
 
-    ; create the users file
+    ; create the users file once file name is enterd. 
     INVOKE CreateFile,
         ADDR filename,
         GENERIC_WRITE,
@@ -57,10 +55,9 @@ Process_Encrypt proc
         CREATE_ALWAYS,
         FILE_ATTRIBUTE_NORMAL,
         0
-
     mov filehandle, eax
 
-    ; write encrypted message
+    ; write the encrypted message to the user. 
     mov ecx, bufferSize
 
     INVOKE WriteFile,
@@ -70,7 +67,7 @@ Process_Encrypt proc
         ADDR bytesWritten,
         0
 
-    ; close file
+    ; close the file...
     mov eax, filehandle
     call CloseFile
     ret
@@ -80,20 +77,20 @@ Process_Encrypt endp
 ;-------------------- Decryption -------------------------------
 ;----------------------------------------------------------------
 Process_Decrypt proc
-    ; get filename from user
+    ; get filename from user. 
     mov edx, offset decrypt_filename
     call WriteString
     mov edx, offset filename
     mov ecx, BUFFER_MAX
     call ReadString
 
-    ; get the key from the user
+    ; get the key from the user. 
     mov edx, offset user_key
     call WriteString
     call ReadDec
     mov key, eax
 
-    ; open file
+    ; open the file...
     INVOKE CreateFile,
         ADDR filename,
         GENERIC_READ,
@@ -106,7 +103,7 @@ Process_Decrypt proc
     mov filehandle, eax
     call WriteWindowsMsg
 
-    ; read encrypted message
+    ; read encrypted message to the user. 
     INVOKE ReadFile,
         filehandle,
         ADDR buffer,
@@ -114,23 +111,21 @@ Process_Decrypt proc
         ADDR bytesRead,
         0
 
-    ; store number of characters read
+    ; store number of characters read from user. 
     mov eax, bytesRead
     mov bufferSize, eax
-
-    ; prepare values for xorText
     mov ebx, offset buffer
     mov ecx, bufferSize
     mov eax, key
 
-    ; decrypt the message
+    ; decrypting the message to the user. 
     call xorText
 
-    ; get console handle
+    ; console/handle...
     INVOKE GetStdHandle, STD_OUTPUT_HANDLE
     mov consoleHandle, eax
 
-    ; display decrypted message
+    ; display decrypted message to user. 
     INVOKE WriteConsole,
         consoleHandle,
         ADDR buffer,
@@ -138,7 +133,7 @@ Process_Decrypt proc
         ADDR bytesWritten,
         0
 
-    ; close the file
+    ; close the file...
     mov eax, filehandle
     call CloseFile
     ret
