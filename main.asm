@@ -1,4 +1,5 @@
 ; Project Name: Final
+; Authors: Kat Karpova and Arianna Pena Acosta
 
 .386
 .model flat,stdcall
@@ -6,21 +7,23 @@
 ExitProcess proto,dwExitCode:dword
 INCLUDE Irvine32.inc
 
-
 .data
 
-BUFFER_MAX = 1024						; max characters the user can type							; size of the buffer used to read the whole file back
+BUFFER_MAX = 1024						; max characters the user can type
 filename byte(BUFFER_MAX + 1) DUP(?)
 
+; handles
 filehandle DWORD 0						; memory address for file
 consoleHandle HANDLE 0					; handle to standard output device (DWORD)
+stdInHandle HANDLE ?					; handle to standard input device
+
+; buffer related data
 buffer BYTE (BUFFER_MAX+2) DUP(?)		; +2 leaves room for 0Dh and 0Ah
 bufferSize DWORD ?						; size of the string in buffer including 0Dh and 0Ah
 bytesRead DWORD ?						; number of bytes read from the file
 bytesWritten DWORD ?	
 
 ; messages to display to the user
-
 nextActionMsg byte "Would you like to encrypt a new string [1], decrypt an existing string [2], brute force a string [3], or Quit [0]? ",0
 quitMsg byte "Exiting Program.",0
 
@@ -52,7 +55,6 @@ Menu:
 	call inputNextAction 
 	jmp Menu
 
-	invoke ExitProcess,0
 main endp
 
 ;-----------------------------------------------------------------
@@ -78,14 +80,21 @@ L2: add ebx,EntrySize
 L3:
 	ret
 inputNextAction endp
-;-----------------------------------------------------------------
+
+;-----------------------------Quit--------------------------------
+;----------------------------------------------------------------
 Process_Quit proc
 ; receives nothing
 ; prints "Exiting Program"
 ; exits the program with exit code 0
 ;-----------------------------------------------------------------
-	mov edx, offset quitMsg
-	call WriteString
+	INVOKE WriteConsole, 
+	consoleHandle,
+	ADDR quitMsg,
+	(LENGTHOf quitMsg)-1,
+	ADDR bytesWritten,
+	0
+
 	invoke ExitProcess, 0
 	ret	
 Process_Quit endp
