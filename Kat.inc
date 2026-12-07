@@ -23,7 +23,7 @@ readBuffer byte (READ_MAX+2) DUP (?)
 ;----------------------------------------------------------------
 Process_Brute proc
 ; open file with encrypted message and read the contents
-; initialize key to 1 and increment until the decrypted message is readable
+; initialize key to 1 and increment until key = 255 or user quits
 ; print 15 characters of the string to the console after each attempt to decrypt
 ; irvine WriteString/WriteDec print the key and label output (an extra not required)
 ; everything else uses windows api calls
@@ -99,9 +99,9 @@ CopyReadBytes:
 	mov al, byte ptr key
 	call xorText
 
-	; if a char is a control, replace it with '~'
+	; if a char is a control char, replace it with '~'
 	; else skip it and move on to the next char
-	; this implementation is because the control chars were interferring with printing 1 screen at a time
+	; this implementation is because the control chars were interfering with printing 1 screen at a time
 
 	mov esi, 0
 CheckChar:					; ecx = bytesread because it was popped in xorText
@@ -145,6 +145,8 @@ NextChar:
 	
 	jmp AttemptBrute
 
+; pause the screen until the user presses Enter
+
 WaitUser:
 	invoke WriteConsole,
 	consoleHandle, 
@@ -158,6 +160,8 @@ WaitUser:
 	addr buffer,
 	bufferSize, 
 	addr inputRead, 0
+
+	; q or Q returns to the menu, otherwise reset the line count and show the next screen
 
 	cmp buffer, 'q'
 	je Return
@@ -182,9 +186,9 @@ xorText proc
 ;----------------------------------------------------------------
 	push esi
 	push ecx
-	cmp ecx, 0
+	cmp ecx, 0 ; skip loop if nothing to xor
 	je XorDone
-	mov esi, 0					; start at the first char in buffer
+	mov esi, 0				; start at the first char in buffer
 
 XorChar:
 	xor [ebx + esi], al		; encrypt or decrypt current char
