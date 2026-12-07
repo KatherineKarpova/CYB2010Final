@@ -1,7 +1,7 @@
 .data
 
 READ_MAX = 15
-SCREEN_MAX = 25
+SCREEN_MAX = 27		; best fit for the default size of my console when starting this program
 
 ; strings to display
 requestFilename byte "Please type the filename. Press Enter when finished: ",0
@@ -98,7 +98,24 @@ CopyReadBytes:
 	mov ecx, bytesRead
 	mov al, byte ptr key
 	call xorText
-	mov esi, bytesRead
+
+	; if a char is a control, replace it with '~'
+	; else skip it and move on to the next char
+	; this implementation is because the control chars were interferring with printing 1 screen at a time
+
+	mov esi, 0
+CheckChar:					; ecx = bytesread because it was popped in xorText
+	cmp buffer[esi], 20h	; 20h = space bar and is the first printable char in ascii
+	jae NextChar
+	mov buffer[esi], '~'
+
+NextChar:
+	inc esi
+	loop CheckChar
+
+	; add a new line at the end of the buffer 
+	; esi = bytesRead from the end of the CheckChar loop
+
 	mov byte ptr buffer[esi], 0dh
 	mov byte ptr buffer[esi+1], 0ah
 
