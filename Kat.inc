@@ -1,7 +1,7 @@
 .data
 
 READ_MAX = 15
-SCREEN_MAX = 20
+SCREEN_MAX = 25
 
 ; strings to display
 requestFilename byte "Please type the filename. Press Enter when finished: ",0
@@ -25,27 +25,17 @@ Process_Brute proc
 ; open file with encrypted message and read the contents
 ; initialize key to 1 and increment until the decrypted message is readable
 ; print 15 characters of the string to the console after each attempt to decrypt
-; irvine is used for ReadString (ReadConsole adds a CR LF that breaks the filename)
-; and for WriteString/WriteDec to show the key (not a required output, WriteConsole can't print a number)
+; irvine WriteString/WriteDec print the key and label output (an extra not required)
 ; everything else uses windows api calls
 ; returns nothing
 ;----------------------------------------------------------------
 	
-	; request and read the file from the user
+	; request/read the filename from the user and open the file
 
-	invoke WriteConsole,
-	consoleHandle, 
-	ADDR requestFilename,
-	(LENGTHOF requestFilename)-1,
-	ADDR bytesWritten,
-	0
+	call getReadFilename
 
-	mov edx, offset filename
-	mov ecx, BUFFER_MAX
-	call ReadString
-
-	INVOKE CreateFile,
-	ADDR filename,
+	invoke CreateFile,
+	addr filename,
 	GENERIC_READ,
 	DO_NOT_SHARE,
 	NULL,
@@ -53,30 +43,31 @@ Process_Brute proc
 	FILE_ATTRIBUTE_NORMAL,
 	0
 
-	; if the file opened successfully, read the contents, else show pop-up message and return
+	; read the contents if the file opened successfully, else show pop-up error message and return
 
 	cmp eax, -1	
 	jne ReadContents
-	INVOKE MessageBox,
+	invoke MessageBox,
 	NULL, 
-	ADDR failedMsg,
-	ADDR failedTitle,
+	addr failedMsg,
+	addr failedTitle,
 	MB_OK
-	jmp Return
+	ret
 
 ReadContents:
 
 	mov filehandle, eax
 
-	INVOKE ReadFile,
+	invoke ReadFile,
 	filehandle,
-	ADDR readBuffer,	; holds address for original encrypted message
+	addr readBuffer,	; holds address for original encrypted message
 	READ_MAX,
-	ADDR bytesRead,		; holds address for number of bytes actually read
+	addr bytesRead,		; holds address for number of bytes actually read
 	0
 
-	; store the size of the contents into bufferSize
-
+	; store the number of bytes into bufferSize if bytes read > 0, else return
+	cmp bytesRead, 0
+	je Return
 	mov eax, bytesRead
 	mov bufferSize, eax
 	add bufferSize, 2
@@ -88,15 +79,17 @@ AttemptBrute:
 	
 	inc key
 
+	; loop through the buffer that was read and store a new copy into the main buffer before every attempt
+
 	mov edx, 0
 	mov esi, 0
 	mov ecx, bytesRead
 
-	CopyReadBytes:
-		mov dl, readBuffer[esi]
-		mov buffer[esi], dl
-		inc esi
-		loop CopyReadBytes
+CopyReadBytes:
+	mov dl, readBuffer[esi]
+	mov buffer[esi], dl
+	inc esi
+	loop CopyReadBytes
 
 	; load ebx = output's buffer, ecx = bytes read, and al = current key
 	; attempt decrypting the message and add new line at the end of the buffer
@@ -120,12 +113,12 @@ AttemptBrute:
 
 	invoke WriteConsole,
 	consoleHandle, 
-	ADDR buffer,
+	addr buffer,
 	bufferSize,
-	ADDR bytesWritten,
+	addr bytesWritten,
 	0
 
-	inc lineCount	; increment line count after each one is printed
+	inc lineCount				; increment line count after each one is printed
 
 	cmp lineCount, SCREEN_MAX	; if the line count equals max set as constants, pause and reset counter to 0
 	je WaitUser
@@ -133,14 +126,14 @@ AttemptBrute:
 	cmp key, 255				; if key >= 255, stop attempts, else try again
 	jae Return
 	
-	jmp attemptBrute
+	jmp AttemptBrute
 
 WaitUser:
 	invoke WriteConsole,
 	consoleHandle, 
-	ADDR waitUserMsg,
-	LENGTHOF waitUserMsg,
-	ADDR bytesWritten,
+	addr waitUserMsg,
+	lengthof waitUserMsg,
+	addr bytesWritten,
 	0
 
 	invoke ReadConsole, 
@@ -155,7 +148,7 @@ WaitUser:
 	je Return
 
 	mov lineCount, 0
-	jmp attemptBrute
+	jmp AttemptBrute
 	
 Return:
 	invoke CloseHandle, filehandle
@@ -172,17 +165,48 @@ xorText proc
 ;----------------------------------------------------------------
 	push esi
 	push ecx
-
+	cmp ecx, 0
+	je XorDone
 	mov esi, 0					; start at the first char in buffer
 
-	XorChar:
-		xor [ebx + esi], al		; encrypt or decrypt current char
-		inc esi					; move to the next char
-		loop XorChar
-
+XorChar:
+	xor [ebx + esi], al		; encrypt or decrypt current char
+	inc esi					; move to the next char
+	loop XorChar
+XorDone:
 	pop ecx
 	pop esi
 	
 	ret
 xorText endp
+;----------------------------------------------------------------
 
+;------------------Get/Read Filename From User-------------------
+;----------------------------------------------------------------
+getReadFilename proc
+; requests a filename from the user via the console
+; reads the input from keyboard
+; stores it into the filename variable
+;----------------------------------------------------------------
+	invoke WriteConsole,
+	consoleHandle, 
+	addr requestFilename,
+	(lengthof requestFilename)-1,
+	addr bytesWritten,
+	0
+
+	invoke ReadConsole,
+	stdInHandle,
+	addr filename,
+	BUFFER_MAX,
+	addr inputRead,
+	0
+
+	; replace the 0dh with a 0 to terminate the string and remove the crlf ReadConsole added
+
+	mov esi, inputRead
+	mov filename[esi-2], 0
+
+	ret
+getReadFilename endp
+;----------------------------------------------------------------

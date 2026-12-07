@@ -88,11 +88,11 @@ Process_Quit proc
 ; prints "Exiting Program"
 ; exits the program with exit code 0
 ;-----------------------------------------------------------------
-	INVOKE WriteConsole, 
+	invoke WriteConsole, 
 	consoleHandle,
-	ADDR quitMsg,
-	(LENGTHOf quitMsg)-1,
-	ADDR bytesWritten,
+	addr quitMsg,
+	(lengthof quitMsg)-1,
+	addr bytesWritten,
 	0
 
 	invoke ExitProcess, 0
